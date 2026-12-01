@@ -87,7 +87,9 @@ export default async function rotasPesquisa(servidor) {
     // player oficial; a API não extrai nem retransmite áudio do YouTube.
     try {
         const ytResult = await yts({ query: termo.trim(), pages: 1 });
-        const videos = (ytResult.videos || []).slice(0, 20);
+        const videos = (ytResult.videos || [])
+          .filter(v => /^[A-Za-z0-9_-]{11}$/.test(String(v.videoId || '')))
+          .slice(0, 20);
         if (videos.length > 0) {
             return resposta.send(videos.map(v => ({
                 source: 'YouTube',
@@ -215,50 +217,7 @@ export default async function rotasPesquisa(servidor) {
         }
     })());
 
-    // YOUTUBE (Piped com fallback yt-search)
-    promessas.push((async () => {
-        for (const instancia of INSTANCIAS_PIPED.slice(0, 3)) {
-            try {
-                const { data } = await axios.get(`${instancia}/search`, {
-                    params: { q: termo, filter: 'music_videos' },
-                    timeout: 2500,
-                    headers: { 'User-Agent': 'Mozilla/5.0' }
-                });
-                const itens = data.items || data.streams;
-                if (itens && itens.length > 0) {
-                    return itens.filter(i => i.type === 'stream').map(i => ({
-                        source: 'YouTube',
-                        id: i.url ? i.url.split('v=')[1] : i.id,
-                        titulo: i.title,
-                        artista: i.uploaderName,
-                        capa: i.thumbnail,
-                        duracao: i.duration,
-                        streamUrl: `/stream/${i.url ? i.url.split('v=')[1] : i.id}`
-                    }));
-                }
-            } catch (e) { continue; }
-        }
-
-        // Fallback robusto via yt-search
-        try {
-            const ytResult = await yts({ query: `${termo} music`, pages: 1 });
-            if (ytResult.videos && ytResult.videos.length > 0) {
-                return ytResult.videos.slice(0, 10).map(v => ({
-                    source: 'YouTube',
-                    id: v.videoId,
-                    titulo: v.title,
-                    artista: v.author?.name || 'Desconhecido',
-                    capa: v.thumbnail,
-                    duracao: v.seconds || 0,
-                    streamUrl: `/stream/${v.videoId}`
-                }));
-            }
-        } catch (erro) {
-            registrarFalhaProvedor('YouTube', erro);
-        }
-
-        return [];
-    })());
+    // O YouTube já foi consultado acima. Não gerar URLs de stream não oficiais.
 
     // PALCO MP3
     promessas.push((async () => {
