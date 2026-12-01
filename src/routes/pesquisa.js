@@ -5,33 +5,17 @@ import { ordenarPorRelevancia } from '../lib/iaEscolher.js';
 import { obterServidorAtivo as obterServidorAtivoAudius } from './audius.js';
 import { obterIdCliente as obterIdClienteSoundCloud } from './soundcloud.js';
 import { buscarSaavnComEspelhos } from './saavn.js';
-// ============================================================================
-// CONFIGURAÇÕES E HELPERS
-// ============================================================================
-
-// Instâncias Piped (YouTube)
-const INSTANCIAS_PIPED = [
-  'https://api.piped.private.coffee',
-  'https://pipedapi.adminforge.de',
-  'https://pipedapi.leptons.xyz',
-  'https://pipedapi.kavin.rocks',
-  'https://api.piped.yt'
-];
 
 export default async function rotasPesquisa(servidor) {
-  
   servidor.get('/pesquisa', {
     schema: {
-      description: 'Busca geral de músicas em todas as plataformas suportadas',
+      description: 'Busca músicas em fontes de áudio e no catálogo do YouTube',
       tags: ['Busca'],
       querystring: {
         type: 'object',
         required: ['termo'],
         properties: {
-          termo: {
-            type: 'string',
-            description: 'Termo de busca para músicas, artistas ou álbuns'
-          }
+          termo: { type: 'string', description: 'Nome da música, artista ou álbum' }
         }
       },
       response: {
@@ -40,39 +24,24 @@ export default async function rotasPesquisa(servidor) {
           items: {
             type: 'object',
             properties: {
-              source: { type: 'string', description: 'Plataforma de origem' },
-              id: { type: 'string', description: 'ID único da música' },
-              titulo: { type: 'string', description: 'Título da música' },
-              artista: { type: 'string', description: 'Nome do artista' },
-              capa: { type: 'string', description: 'URL da capa do álbum' },
-              duracao: { type: 'number', description: 'Duração em segundos' },
-              streamUrl: { type: 'string', description: 'URL oficial do vídeo no YouTube ou URL do provedor de áudio' },
-              playerUrl: { type: 'string', description: 'URL para incorporação no player oficial do YouTube' }
+              source: { type: 'string' },
+              id: { type: 'string' },
+              titulo: { type: 'string' },
+              artista: { type: 'string' },
+              capa: { type: 'string' },
+              duracao: { type: 'number' },
+              streamUrl: { type: 'string', description: 'URL de áudio do provedor ou link do vídeo no YouTube' },
+              playerUrl: { type: 'string', description: 'URL do player oficial do YouTube' }
             }
           }
         },
-        400: {
-          type: 'object',
-          properties: {
-            erro: { type: 'string' }
-          }
-        },
-        404: {
-          type: 'object',
-          properties: {
-            erro: { type: 'string' }
-          }
-        },
-        502: {
-          type: 'object',
-          properties: {
-            erro: { type: 'string' }
-          }
-        }
+        400: { type: 'object', properties: { erro: { type: 'string' } } },
+        404: { type: 'object', properties: { erro: { type: 'string' } } },
+        502: { type: 'object', properties: { erro: { type: 'string' } } }
       }
     }
   }, async (requisicao, resposta) => {
-    const { termo } = requisicao.query;
+    const termo = String(requisicao.query.termo || '').trim();
     if (!termo) return resposta.status(400).send({ erro: 'Termo vazio' });
 
     const termoCodificado = encodeURIComponent(termo);
@@ -83,206 +52,209 @@ export default async function rotasPesquisa(servidor) {
       requisicao.log.warn({ err: erro, provedor }, 'Falha ao consultar provedor de busca');
     };
 
-    // YouTube é a fonte primária de descoberta. A reprodução acontece no
-    // player oficial; a API não extrai nem retransmite áudio do YouTube.
-    try {
-        const ytResult = await yts({ query: termo.trim(), pages: 1 });
-        const videos = (ytResult.videos || [])
-          .filter(v => /^[A-Za-z0-9_-]{11}$/.test(String(v.videoId || '')))
-          .slice(0, 20);
-        if (videos.length > 0) {
-            return resposta.send(videos.map(v => ({
-                source: 'YouTube',
-                id: v.videoId,
-                titulo: v.title,
-                artista: v.author?.name || 'Desconhecido',
-                capa: v.thumbnail,
-                duracao: v.seconds || 0,
-                streamUrl: `https://www.youtube.com/watch?v=${v.videoId}`,
-                playerUrl: `https://www.youtube.com/embed/${v.videoId}`
-            })));
-        }
-    } catch (erro) {
+    // O YouTube é usado para descoberta e abre exclusivamente no player oficial.
+    // A busca ocorre em paralelo com provedores que oferecem streams de áudio.
+    promessas.push((async () => {
+      try {
+        const ytResult = await yts({ query: termo, pages: 1 });
+        return (ytResult.videos || [])
+          .filter(video => /^[A-Za-z0-9_-]{11}$/.test(String(video.videoId || '')))
+          .slice(0, 15)
+          .map(video => ({
+            source: 'YouTube',
+            id: video.videoId,
+            titulo: video.title,
+            artista: video.author?.name || 'Desconhecido',
+            capa: video.thumbnail || null,
+            duracao: video.seconds || 0,
+            streamUrl: `https://www.youtube.com/watch?v=${video.videoId}`,
+            playerUrl: `https://www.youtube.com/embed/${video.videoId}`
+          }));
+      } catch (erro) {
         registrarFalhaProvedor('YouTube', erro);
-    }
-
-    // Se o YouTube não responder ou não encontrar resultados, usa os demais
-    // provedores públicos como fallback.
-
-
-    // SoundCloud
-    const buscaSoundCloud = (async () => {
-        try {
-            const cid = await obterIdClienteSoundCloud();
-            
-            const { data } = await axios.get(`https://api-v2.soundcloud.com/search/tracks`, {
-                params: { q: termo, client_id: cid, limit: 15 },
-                timeout: 4500
-            });
-            return data.collection.filter(t => t.streamable !== false).map(t => ({
-                source: 'SoundCloud',
-                id: String(t.id),
-                titulo: t.title,
-                artista: t.user?.username,
-                capa: t.artwork_url ? t.artwork_url.replace('large', 't500x500') : t.user?.avatar_url,
-                duracao: Math.floor(t.duration / 1000),
-                streamUrl: `/soundcloud/stream/${t.id}`
-            }));
-        } catch (erro) {
-            registrarFalhaProvedor('SoundCloud', erro);
-            return [];
-        }
-    })();
-
-    promessas.push(buscaSoundCloud);
-
-    // AUDIUS
-    promessas.push((async () => {
-        try {
-            const host = await obterServidorAtivoAudius();
-            const { data } = await axios.get(`${host}/v1/tracks/search`, {
-                params: { query: termo, app_name: 'VIBESOM' },
-                timeout: 4000
-            });
-            return data.data.slice(0, 10).map(t => ({
-                source: 'Audius',
-                id: t.id,
-                titulo: t.title,
-                artista: t.user.name,
-                capa: t.artwork ? t.artwork['480x480'] : null,
-                duracao: t.duration,
-                streamUrl: `/audius/stream/${t.id}`
-            }));
-        } catch (erro) {
-            registrarFalhaProvedor('Audius', erro);
-            return [];
-        }
-    })());
-
-    // JAMENDO
-    promessas.push((async () => {
-        try {
-            const { data } = await axios.get('https://api.jamendo.com/v3.0/tracks/', {
-                params: { client_id: 'c9720322', format: 'json', limit: 10, search: termo, include: 'musicinfo' },
-                timeout: 4000
-            });
-            return data.results.map(t => ({
-                source: 'Jamendo',
-                id: t.id,
-                titulo: t.name,
-                artista: t.artist_name,
-                capa: t.album_image,
-                duracao: t.duration,
-                streamUrl: `/jamendo/stream/${t.id}`
-            }));
-        } catch (erro) {
-            registrarFalhaProvedor('Jamendo', erro);
-            return [];
-        }
-    })());
-
-    // ARCHIVE.ORG
-    promessas.push((async () => {
-        try {
-            const { data } = await axios.get('https://archive.org/advancedsearch.php', {
-                params: { q: `${termo} AND mediatype:(audio)`, fl: ['identifier', 'title', 'creator'], rows: 10, output: 'json' },
-                timeout: 4000
-            });
-            return data.response.docs.map(t => ({
-                source: 'Archive',
-                id: t.identifier,
-                titulo: t.title,
-                artista: t.creator,
-                capa: `https://archive.org/services/img/${t.identifier}`,
-                streamUrl: `/archive/stream/${t.identifier}`
-            }));
-        } catch (erro) {
-            registrarFalhaProvedor('Archive', erro);
-            return [];
-        }
-    })());
-
-    // BANDCAMP
-    promessas.push((async () => {
         return [];
+      }
     })());
 
-    // SAAVN
+    // SoundCloud: somente faixas marcadas como streamable pelo provedor.
     promessas.push((async () => {
-        try {
-            return await buscarSaavnComEspelhos(termo);
-        } catch (erro) {
-            registrarFalhaProvedor('Saavn', erro);
-            return [];
-        }
+      try {
+        const cid = await obterIdClienteSoundCloud();
+        const { data } = await axios.get('https://api-v2.soundcloud.com/search/tracks', {
+          params: { q: termo, client_id: cid, limit: 15 },
+          timeout: 6000
+        });
+        return (data.collection || [])
+          .filter(track => track.streamable !== false && track.id)
+          .map(track => ({
+            source: 'SoundCloud',
+            id: String(track.id),
+            titulo: track.title,
+            artista: track.user?.username || 'Artista desconhecido',
+            capa: track.artwork_url ? track.artwork_url.replace('large', 't500x500') : track.user?.avatar_url || null,
+            duracao: Math.floor((track.duration || 0) / 1000),
+            streamUrl: `/soundcloud/stream/${track.id}`
+          }));
+      } catch (erro) {
+        registrarFalhaProvedor('SoundCloud', erro);
+        return [];
+      }
     })());
 
-    // O YouTube já foi consultado acima. Não gerar URLs de stream não oficiais.
-
-    // PALCO MP3
+    // Audius.
     promessas.push((async () => {
-        try {
-            const { data: html } = await axios.get(`https://www.palcomp3.com.br/busca.htm?q=${termoCodificado}`, {
-                headers: { 'User-Agent': 'Mozilla/5.0' },
-                timeout: 5000
-            });
-            const correspondencia = html.match(/window\.__APOLLO_STATE__\s*=\s*"(.*?)";/);
-            if (!correspondencia) return [];
-            const stringEstado = correspondencia[1].replace(/\\"/g, '"').replace(/\\\\/g, '\\');
-            const estado = JSON.parse(stringEstado);
-            const musicas = [];
-            Object.keys(estado).forEach(chave => {
-                if (chave.startsWith('Music:')) {
-                    const musica = estado[chave];
-                    if (musica.mp3File && musica.title) {
-                        let nomeArtista = 'Artista Desconhecido';
-                        let capa = null;
-                        if (musica.artist && musica.artist.id && estado[musica.artist.id]) {
-                            nomeArtista = estado[musica.artist.id].name || nomeArtista;
-                            const dadosArtista = estado[musica.artist.id];
-                            if (dadosArtista.thumbnail && estado[dadosArtista.thumbnail.id]) {
-                                capa = estado[dadosArtista.thumbnail.id].url || null;
-                            }
-                        }
-                        musicas.push({
-                            source: 'PalcoMP3',
-                            id: String(musica.musicID || musica.id),
-                            titulo: musica.title,
-                            artista: nomeArtista,
-                            capa: capa,
-                            duracao: musica.duration || 0,
-                            streamUrl: `/palco/stream?url=${encodeURIComponent(musica.mp3File)}`
-                        });
-                    }
-                }
-            });
-            return musicas.slice(0, 10);
-        } catch (erro) {
-            registrarFalhaProvedor('Palco MP3', erro);
-            return [];
-        }
+      try {
+        const host = await obterServidorAtivoAudius();
+        const { data } = await axios.get(`${host}/v1/tracks/search`, {
+          params: { query: termo, app_name: 'VIBESOM' },
+          timeout: 5000
+        });
+        return (data.data || []).slice(0, 10).map(track => ({
+          source: 'Audius',
+          id: String(track.id),
+          titulo: track.title,
+          artista: track.user?.name || 'Artista desconhecido',
+          capa: track.artwork?.['480x480'] || null,
+          duracao: track.duration || 0,
+          streamUrl: `/audius/stream/${track.id}`
+        }));
+      } catch (erro) {
+        registrarFalhaProvedor('Audius', erro);
+        return [];
+      }
     })());
 
-    // EXECUÇÃO EM PARALELO
+    // Jamendo.
+    promessas.push((async () => {
+      try {
+        const { data } = await axios.get('https://api.jamendo.com/v3.0/tracks/', {
+          params: {
+            client_id: process.env.JAMENDO_CLIENT_ID || 'c9720322',
+            format: 'json',
+            limit: 10,
+            search: termo,
+            include: 'musicinfo'
+          },
+          timeout: 5000
+        });
+        return (data.results || []).map(track => ({
+          source: 'Jamendo',
+          id: String(track.id),
+          titulo: track.name,
+          artista: track.artist_name,
+          capa: track.album_image || null,
+          duracao: track.duration || 0,
+          streamUrl: `/jamendo/stream/${track.id}`
+        }));
+      } catch (erro) {
+        registrarFalhaProvedor('Jamendo', erro);
+        return [];
+      }
+    })());
+
+    // Internet Archive: catálogo de áudio com metadados públicos.
+    promessas.push((async () => {
+      try {
+        const { data } = await axios.get('https://archive.org/advancedsearch.php', {
+          params: {
+            q: `${termo} AND mediatype:(audio)`,
+            fl: ['identifier', 'title', 'creator'],
+            rows: 10,
+            output: 'json'
+          },
+          timeout: 5000
+        });
+        return (data.response?.docs || []).map(item => ({
+          source: 'Archive',
+          id: String(item.identifier),
+          titulo: item.title || 'Sem título',
+          artista: item.creator || 'Artista desconhecido',
+          capa: `https://archive.org/services/img/${item.identifier}`,
+          duracao: 0,
+          streamUrl: `/archive/stream/${encodeURIComponent(item.identifier)}`
+        }));
+      } catch (erro) {
+        registrarFalhaProvedor('Archive', erro);
+        return [];
+      }
+    })());
+
+    // Saavn.
+    promessas.push((async () => {
+      try {
+        return await buscarSaavnComEspelhos(termo);
+      } catch (erro) {
+        registrarFalhaProvedor('Saavn', erro);
+        return [];
+      }
+    })());
+
+    // Palco MP3.
+    promessas.push((async () => {
+      try {
+        const { data: html } = await axios.get(`https://www.palcomp3.com.br/busca.htm?q=${termoCodificado}`, {
+          headers: { 'User-Agent': 'Mozilla/5.0' },
+          timeout: 6000
+        });
+        const correspondencia = html.match(/window\\.__APOLLO_STATE__\\s*=\\s*"(.+?)";/s);
+        if (!correspondencia) return [];
+        const estado = JSON.parse(correspondencia[1].replace(/\\\\"/g, '"').replace(/\\\\\\\\/g, '\\\\'));
+        const musicas = [];
+        for (const chave of Object.keys(estado)) {
+          if (!chave.startsWith('Music:')) continue;
+          const musica = estado[chave];
+          if (!musica?.mp3File || !musica?.title) continue;
+          let artista = 'Artista desconhecido';
+          let capa = null;
+          const referenciaArtista = musica.artist?.id;
+          const dadosArtista = referenciaArtista ? estado[referenciaArtista] : null;
+          if (dadosArtista) {
+            artista = dadosArtista.name || artista;
+            const miniatura = dadosArtista.thumbnail?.id ? estado[dadosArtista.thumbnail.id] : null;
+            capa = miniatura?.url || null;
+          }
+          musicas.push({
+            source: 'PalcoMP3',
+            id: String(musica.musicID || musica.id),
+            titulo: musica.title,
+            artista,
+            capa,
+            duracao: Number(musica.duration || 0),
+            streamUrl: `/palco/stream?url=${encodeURIComponent(musica.mp3File)}`
+          });
+        }
+        return musicas.slice(0, 10);
+      } catch (erro) {
+        registrarFalhaProvedor('Palco MP3', erro);
+        return [];
+      }
+    })());
+
     try {
-        const resultados = await Promise.allSettled(promessas);
-        const unificados = resultados.filter(r => r.status === 'fulfilled').map(r => r.value).flat();
+      const resultados = await Promise.allSettled(promessas);
+      const unificados = resultados
+        .filter(resultado => resultado.status === 'fulfilled')
+        .flatMap(resultado => resultado.value);
 
-        if (unificados.length === 0) {
-            if (falhasProvedores.size > 0) {
-                return resposta.status(502).send({
-                    erro: 'Não foi possível consultar os provedores de busca.'
-                });
-            }
-            return resposta.status(404).send({ erro: 'Nada encontrado.' });
+      if (unificados.length === 0) {
+        if (falhasProvedores.size > 0) {
+          return resposta.status(502).send({ erro: 'Não foi possível consultar os provedores de busca.' });
         }
+        return resposta.status(404).send({ erro: 'Nada encontrado.' });
+      }
 
-        const ordenados = await ordenarPorRelevancia(termo, unificados);
-        return resposta.send(ordenados);
-
+      const ordenados = await ordenarPorRelevancia(termo, unificados);
+      // Primeiro aparecem fontes de áudio direto; o YouTube permanece disponível
+      // como opção de descoberta e é reproduzido no player oficial.
+      ordenados.sort((a, b) => {
+        const aDireto = a.source?.toLowerCase() !== 'youtube' && Boolean(a.streamUrl);
+        const bDireto = b.source?.toLowerCase() !== 'youtube' && Boolean(b.streamUrl);
+        return Number(bDireto) - Number(aDireto);
+      });
+      return resposta.send(ordenados);
     } catch (erro) {
-        requisicao.log.error({ err: erro }, 'Erro ao consolidar resultados da busca');
-        return resposta.status(500).send({ erro: 'Erro fatal na busca' });
+      requisicao.log.error({ err: erro }, 'Erro ao consolidar resultados da busca');
+      return resposta.status(500).send({ erro: 'Erro fatal na busca' });
     }
   });
 }
