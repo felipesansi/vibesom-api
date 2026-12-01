@@ -46,7 +46,8 @@ export default async function rotasPesquisa(servidor) {
               artista: { type: 'string', description: 'Nome do artista' },
               capa: { type: 'string', description: 'URL da capa do álbum' },
               duracao: { type: 'number', description: 'Duração em segundos' },
-              streamUrl: { type: 'string', description: 'URL para streaming' }
+              streamUrl: { type: 'string', description: 'URL oficial do vídeo no YouTube ou URL do provedor de áudio' },
+              playerUrl: { type: 'string', description: 'URL para incorporação no player oficial do YouTube' }
             }
           }
         },
@@ -81,6 +82,31 @@ export default async function rotasPesquisa(servidor) {
       falhasProvedores.add(provedor);
       requisicao.log.warn({ err: erro, provedor }, 'Falha ao consultar provedor de busca');
     };
+
+    // YouTube é a fonte primária de descoberta. A reprodução acontece no
+    // player oficial; a API não extrai nem retransmite áudio do YouTube.
+    try {
+        const ytResult = await yts({ query: termo.trim(), pages: 1 });
+        const videos = (ytResult.videos || []).slice(0, 20);
+        if (videos.length > 0) {
+            return resposta.send(videos.map(v => ({
+                source: 'YouTube',
+                id: v.videoId,
+                titulo: v.title,
+                artista: v.author?.name || 'Desconhecido',
+                capa: v.thumbnail,
+                duracao: v.seconds || 0,
+                streamUrl: `https://www.youtube.com/watch?v=${v.videoId}`,
+                playerUrl: `https://www.youtube.com/embed/${v.videoId}`
+            })));
+        }
+    } catch (erro) {
+        registrarFalhaProvedor('YouTube', erro);
+    }
+
+    // Se o YouTube não responder ou não encontrar resultados, usa os demais
+    // provedores públicos como fallback.
+
 
     // SoundCloud
     const buscaSoundCloud = (async () => {
