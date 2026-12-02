@@ -31,7 +31,8 @@ export default async function rotasPesquisa(servidor) {
               capa: { type: 'string' },
               duracao: { type: 'number' },
               streamUrl: { type: 'string', description: 'URL de áudio do provedor ou link do vídeo no YouTube' },
-              playerUrl: { type: 'string', description: 'URL do player oficial do YouTube' }
+              playerUrl: { type: 'string', description: 'URL do player oficial do YouTube' },
+              permalinkUrl: { type: 'string', description: 'URL pública da faixa para o widget oficial do SoundCloud' }
             }
           }
         },
@@ -93,7 +94,8 @@ export default async function rotasPesquisa(servidor) {
             artista: track.user?.username || 'Artista desconhecido',
             capa: track.artwork_url ? track.artwork_url.replace('large', 't500x500') : track.user?.avatar_url || null,
             duracao: Math.floor((track.duration || 0) / 1000),
-            streamUrl: `/soundcloud/stream/${track.id}`
+            streamUrl: '',
+            permalinkUrl: typeof track.permalink_url === 'string' ? track.permalink_url : undefined
           }));
       } catch (erro) {
         registrarFalhaProvedor('SoundCloud', erro);
