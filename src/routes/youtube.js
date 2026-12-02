@@ -129,7 +129,7 @@ export default async function rotasYoutube(servidor) {
   // ─── STREAM ───────────────────────────────────────────────────────────────
   servidor.get('/youtube/stream/:idVideo', {
     schema: {
-      description: 'Stream de áudio de um vídeo do YouTube com suporte a Range headers e fallback',
+      description: 'Endpoint legado desativado; use o player oficial do YouTube',
       tags: ['YouTube'],
       params: {
         type: 'object',
