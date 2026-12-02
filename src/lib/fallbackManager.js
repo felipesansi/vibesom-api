@@ -82,7 +82,7 @@ export function limparTituloMusica(titulo) {
 }
 
 // ============================================================================
-// BUSCA E FALLBACK MULTIPLATAFORMA (SAAVN + SOUNDCLOUD + AUDIUS + PALCO)
+// BUSCA E RESOLUÇÃO MULTIPLATAFORMA (SOUNDCLOUD + AUDIUS + JAMENDO)
 // ============================================================================
 
 /**
