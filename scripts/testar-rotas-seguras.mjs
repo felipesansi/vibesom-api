@@ -13,7 +13,6 @@ before(async () => {
   await app.register(rotasVideo);
   await app.register(rotasYoutube);
   await app.register(rotasPalco);
-  await app.register(rotasSaavn);
   await app.ready();
 });
 
