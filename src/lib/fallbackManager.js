@@ -88,7 +88,7 @@ export function limparTituloMusica(titulo) {
 
 /**
  * Busca e resolve a melhor fonte de áudio disponível para um determinado título e artista.
- * Atinge >80% de taxa de sucesso com ordenação por relevância e validação prévia de áudio.
+ * Retorna somente candidatos encontrados nos provedores integrados; disponibilidade varia por catálogo e região.
  */
 export async function resolverMelhorFonteAudio(artista, faixa) {
   const termo = `${artista || ''} ${faixa || ''}`.trim();
