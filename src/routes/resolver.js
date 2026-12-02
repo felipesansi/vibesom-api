@@ -3,7 +3,7 @@ import { resolverMelhorFonteAudio } from '../lib/fallbackManager.js';
 export default async function rotasResolver(servidor) {
   servidor.get('/resolver', {
     schema: {
-      description: 'Resolve uma fonte de áudio disponível em provedores integrados (Saavn, SoundCloud, Audius e Jamendo)',
+      description: 'Resolve uma fonte de áudio disponível em provedores integrados (SoundCloud, Audius e Jamendo)',
       tags: ['Streaming', 'Busca'],
       querystring: {
         type: 'object',
