@@ -2,7 +2,7 @@ export default async function rotasVideo(servidor) {
   // O endpoint legado é mantido apenas para informar que a extração foi desativada.
   servidor.get('/video/:id', {
     schema: {
-      description: 'Download de vídeo do YouTube em formato MP4',
+      description: 'Endpoint legado desativado; use o player oficial do YouTube',
       tags: ['YouTube', 'Download'],
       params: {
         type: 'object',
