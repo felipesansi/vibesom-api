@@ -23,3 +23,5 @@ jobs:
         run: find . -path './node_modules' -prune -o -name '*.js' -print0 | xargs -0 -n1 node --check
       - name: Test stream proxy
         run: npm run test:stream
+      - name: Test route security
+        run: npm run test:security
