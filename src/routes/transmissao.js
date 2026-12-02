@@ -20,5 +20,5 @@ export default async function rotasTransmissao(servidor) {
     return resposta.status(410).send({
       erro: 'Este endpoint de extração foi desativado. Use o player oficial do YouTube.'
     });
-  });;
+  });
 }
