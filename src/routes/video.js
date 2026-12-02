@@ -1,21 +1,5 @@
 export default async function rotasVideo(servidor) {
-
-  // Instâncias Cobalt (Alta taxa de sucesso para downloads)
-  const INSTANCIAS_COBALT = [
-      'https://api.cobalt.tools',
-      'https://co.wuk.sh',
-      'https://cobalt.res.yafs.net'
-  ];
-
-  // Instâncias Piped para rotação
-  const INSTANCIAS_PIPED = [
-      'https://api.piped.private.coffee',
-      'https://pipedapi.kavin.rocks',
-      'https://pipedapi.adminforge.de',
-      'https://api.piped.yt',
-      'https://pipedapi.nosebs.ru'
-  ];
-
+  // O endpoint legado é mantido apenas para informar que a extração foi desativada.
   servidor.get('/video/:id', {
     schema: {
       description: 'Download de vídeo do YouTube em formato MP4',
@@ -58,5 +42,5 @@ export default async function rotasVideo(servidor) {
     return resposta.status(410).send({
       erro: 'Download e extração de vídeos do YouTube não são oferecidos. Abra o conteúdo no player oficial.'
     });
-  });;
+  });
 }
