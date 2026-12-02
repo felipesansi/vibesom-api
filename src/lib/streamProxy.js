@@ -67,7 +67,14 @@ export function podeRedirecionarDireto(url) {
     'palcomp3.com.br'
   ];
 
-  return cdnsConhecidos.some(cdn => url.includes(cdn));
+  let hostname;
+  try {
+    hostname = new URL(url).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+
+  return cdnsConhecidos.some(cdn => hostname === cdn || hostname.endsWith(`.${cdn}`));
 }
 
 /**
