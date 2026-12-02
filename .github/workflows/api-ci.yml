@@ -5,6 +5,7 @@ on:
     branches: [main]
   push:
     branches: [main, "refactor/**"]
+  workflow_dispatch:
 
 jobs:
   test:
