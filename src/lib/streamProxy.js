@@ -53,10 +53,17 @@ async function lerStreamLimitado(stream, limite) {
  * Verifica se a URL pertence a um CDN de áudio público com CORS aberto.
  */
 export function podeRedirecionarDireto(url) {
-  if (!url || typeof url !== 'string' || !url.startsWith('http')) return false;
-  
+  if (!url || typeof url !== 'string') return false;
+
+  let urlAlvo;
+  try {
+    urlAlvo = new URL(url);
+  } catch {
+    return false;
+  }
+  if (urlAlvo.protocol !== 'https:' || urlAlvo.username || urlAlvo.password) return false;
+
   const cdnsConhecidos = [
-    'aac.saavncdn.com',
     'cf-media.sndcdn.com',
     'cf-hls-media.sndcdn.com',
     'a-v2.sndcdn.com',
@@ -67,7 +74,14 @@ export function podeRedirecionarDireto(url) {
     'palcomp3.com.br'
   ];
 
-  return cdnsConhecidos.some(cdn => url.includes(cdn));
+  let hostname;
+  try {
+    hostname = new URL(url).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+
+  return cdnsConhecidos.some(cdn => hostname === cdn || hostname.endsWith(`.${cdn}`));
 }
 
 /**

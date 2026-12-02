@@ -1,6 +1,4 @@
 import yts from 'yt-search';
-import { resolverYouTubeDireto, obterMetadadosYouTube, limparTituloMusica, resolverMelhorFonteAudio } from '../lib/fallbackManager.js';
-import { fazerProxyStream } from '../lib/streamProxy.js';
 
 export default async function rotasYoutube(servidor) {
 
@@ -100,7 +98,8 @@ export default async function rotasYoutube(servidor) {
         artista:   v.author?.name || 'Desconhecido',
         capa:      v.thumbnail,
         duracao:   v.seconds || 0,
-        streamUrl: `/youtube/stream/${v.videoId}`
+        streamUrl: `https://www.youtube.com/watch?v=${v.videoId}`,
+        playerUrl: `https://www.youtube.com/embed/${v.videoId}`
       }));
 
       const playlists = (resultado.playlists || []).slice(0, 5).map(p => ({
@@ -130,7 +129,7 @@ export default async function rotasYoutube(servidor) {
   // ─── STREAM ───────────────────────────────────────────────────────────────
   servidor.get('/youtube/stream/:idVideo', {
     schema: {
-      description: 'Stream de áudio de um vídeo do YouTube com suporte a Range headers e fallback',
+      description: 'Endpoint legado desativado; use o player oficial do YouTube',
       tags: ['YouTube'],
       params: {
         type: 'object',
@@ -149,43 +148,9 @@ export default async function rotasYoutube(servidor) {
       }
     }
   }, async (requisicao, resposta) => {
-    const { idVideo } = requisicao.params;
-
-    resposta.header('Access-Control-Allow-Origin', '*');
-    resposta.header('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
-    resposta.header('Access-Control-Allow-Headers', 'Range, Content-Type, Accept, Authorization');
-
-    try {
-      console.log(`[YT STREAM] ID: ${idVideo}`);
-
-      // 1. Tenta stream direto via instâncias rápidas
-      const stream = await resolverYouTubeDireto(idVideo);
-
-      if (stream?.url) {
-        return fazerProxyStream(requisicao, resposta, stream.url, {
-          defaultContentType: stream.tipo || 'audio/mp4'
-        });
-      }
-
-      // 2. Fallback inteligente
-      const metadados = await obterMetadadosYouTube(idVideo);
-      if (metadados?.titulo) {
-        const tituloLimpo = limparTituloMusica(metadados.titulo);
-        const melhorFonte = await resolverMelhorFonteAudio(metadados.artista, tituloLimpo);
-        if (melhorFonte?.streamUrl) {
-          console.log(`[YT STREAM] Redirecionando para fallback: ${melhorFonte.source}`);
-          return resposta.redirect(melhorFonte.streamUrl, 302);
-        }
-      }
-
-      return resposta.status(404).send({
-        erro: 'Não foi possível obter o stream deste vídeo no momento.'
-      });
-
-    } catch (erro) {
-      console.error('[YT STREAM] Erro:', erro.message);
-      return resposta.status(500).send({ erro: 'Erro ao processar stream.', detalhes: erro.message });
-    }
+    return resposta.status(410).send({
+      erro: 'A reprodução direta do YouTube não está disponível. Abra esta faixa no player oficial do YouTube.'
+    });
   });
 
   // ─── INFO ─────────────────────────────────────────────────────────────────

@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import http from 'node:http';
 import Fastify from 'fastify';
 import { after, before, test } from 'node:test';
-import { fazerProxyStream } from '../src/lib/streamProxy.js';
+import { fazerProxyStream, podeRedirecionarDireto } from '../src/lib/streamProxy.js';
 
 const bytesAudio = Buffer.from('0123456789');
 const manifestoHls = Buffer.from([
@@ -153,4 +153,16 @@ test('rejeita esquemas de URL que não sejam HTTP ou HTTPS', async () => {
   const resposta = await servidor.inject('/invalid');
 
   assert.equal(resposta.statusCode, 400);
+});
+
+
+test('aceita apenas hosts de CDN autorizados, sem correspondência por substring', () => {
+  assert.equal(podeRedirecionarDireto('https://cf-media.sndcdn.com/audio.mp3'), true);
+  assert.equal(podeRedirecionarDireto('https://sub.audius.co/audio.mp3'), true);
+  assert.equal(podeRedirecionarDireto('https://cf-media.sndcdn.com.attacker.example/audio.mp3'), false);
+  assert.equal(podeRedirecionarDireto('https://attacker.example/?next=cf-media.sndcdn.com'), false);
+  assert.equal(podeRedirecionarDireto('javascript:alert(1)'), false);
+  assert.equal(podeRedirecionarDireto('http://cf-media.sndcdn.com/audio.mp3'), false);
+  assert.equal(podeRedirecionarDireto('httpx://cf-media.sndcdn.com/audio.mp3'), false);
+  assert.equal(podeRedirecionarDireto('https://user:pass@cf-media.sndcdn.com/audio.mp3'), false);
 });

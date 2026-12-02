@@ -14,7 +14,6 @@ import rotasHearThis from './src/routes/hearthis.js';
 import rotasBandcamp from './src/routes/bandcamp.js';
 import rotasDailymotion from './src/routes/dailymotion.js';
 import rotasVideo from './src/routes/video.js';
-import rotasSaavn from './src/routes/saavn.js';
 import rotasPalco from './src/routes/palco.js';
 import rotasYoutube from './src/routes/youtube.js';
 import rotasMusicBrainz from './src/routes/MusicBrainz.js';
@@ -85,8 +84,7 @@ servidor.register(swagger, {
       { name: 'Dailymotion', description: 'Rotas específicas do Dailymotion' },
       { name: 'Bandcamp', description: 'Rotas específicas do Bandcamp' },
       { name: 'Palco MP3', description: 'Rotas específicas do Palco MP3' },
-      { name: 'Saavn', description: 'Rotas específicas do Saavn' },
-      { name: 'YouTube', description: 'Busca e stream direto do YouTube com fallback' }
+      { name: 'YouTube', description: 'Busca no YouTube e abertura pelo player oficial' }
     ]
   }
 })
@@ -140,7 +138,6 @@ servidor.register(rotasBandcamp)
 servidor.register(rotasDailymotion)
 servidor.register(rotasMusicBrainz)
 servidor.register(rotasVideo)
-servidor.register(rotasSaavn)
 servidor.register(rotasPalco)
 servidor.register(rotasYoutube)
 servidor.register(rotasResolver)
