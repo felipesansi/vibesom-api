@@ -18,6 +18,7 @@ export default async function rotasResolver(servidor) {
           type: 'object',
           properties: {
             source: { type: 'string' },
+            id: { type: 'string' },
             url: { type: 'string' },
             streamUrl: { type: 'string' },
             titulo: { type: 'string' },
@@ -44,6 +45,7 @@ export default async function rotasResolver(servidor) {
       if (melhor && (melhor.streamUrl || melhor.url)) {
         return resposta.send({
           source: melhor.source,
+          id: String(melhor.id),
           url: melhor.streamUrl || melhor.url,
           streamUrl: melhor.streamUrl || melhor.url,
           titulo: melhor.titulo,
