@@ -108,7 +108,20 @@ export default async function rotasPalco(servidor) {
     const { url } = requisicao.query;
     if (!url) return resposta.status(400).send({ erro: 'URL necessária' });
 
-    return fazerProxyStream(requisicao, resposta, url, {
+    let alvo;
+    try {
+      alvo = new URL(url);
+    } catch {
+      return resposta.status(400).send({ erro: 'URL de áudio inválida.' });
+    }
+
+    const hostPermitido = alvo.hostname === 'palcomp3.com.br'
+      || alvo.hostname.endsWith('.palcomp3.com.br');
+    if (!['https:'].includes(alvo.protocol) || !hostPermitido || alvo.username || alvo.password) {
+      return resposta.status(400).send({ erro: 'A URL não pertence a um domínio autorizado do Palco MP3.' });
+    }
+
+    return fazerProxyStream(requisicao, resposta, alvo.toString(), {
       defaultContentType: 'audio/mpeg'
     });
   });
