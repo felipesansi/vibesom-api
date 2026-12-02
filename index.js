@@ -84,7 +84,6 @@ servidor.register(swagger, {
       { name: 'Dailymotion', description: 'Rotas específicas do Dailymotion' },
       { name: 'Bandcamp', description: 'Rotas específicas do Bandcamp' },
       { name: 'Palco MP3', description: 'Rotas específicas do Palco MP3' },
-      { name: 'Saavn', description: 'Rotas específicas do Saavn' },
       { name: 'YouTube', description: 'Busca e stream direto do YouTube com fallback' }
     ]
   }
