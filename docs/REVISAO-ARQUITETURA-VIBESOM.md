@@ -73,4 +73,6 @@ A API e o app devem convergir para:
 - Criada branch `refactor/vibesom-complete-review`.
 - Endurecida a validação de hostnames de CDN no proxy e adicionados testes contra domínios maliciosos que apenas contêm o nome de um CDN.
 - O player aguarda o estado de fonte carregada antes de iniciar a reprodução, removendo um comando play antecipado que concorria com o carregamento.
-- Ainda é necessário executar a suíte Node, validar cada fonte ao vivo, revisar os demais endpoints e testar no Android real. Não considerar produção validada até essas etapas passarem.
+- O deploy Preview da Vercel associado à PR foi reportado como Ready; isso não equivale a deploy de produção nem valida reprodução ponta a ponta.
+- Foram adicionados workflows de CI e build Android Preview. Até a última consulta, o GitHub Actions não registrava execuções para a branch; confirmar a habilitação de Actions e os secrets necessários.
+- Ainda é necessário executar a suíte Node, validar cada fonte ao vivo e testar no Android real. Não considerar produção validada até essas etapas passarem.
