@@ -10,7 +10,8 @@
     "test": "node scripts/testar-completo.mjs",
     "test:stream": "node --test scripts/testar-stream-proxy.mjs",
     "test:ia": "node scripts/testar-ia.mjs",
-    "test:gemini": "node scripts/probar-gemini.mjs"
+    "test:gemini": "node scripts/probar-gemini.mjs",
+    "test:security": "node --test scripts/testar-rotas-seguras.mjs"
   },
   "dependencies": {
     "@fastify/cors": "^11.2.0",
