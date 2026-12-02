@@ -4,7 +4,6 @@ import { ordenarPorRelevancia } from '../lib/iaEscolher.js';
 
 import { obterServidorAtivo as obterServidorAtivoAudius } from './audius.js';
 import { obterIdCliente as obterIdClienteSoundCloud } from './soundcloud.js';
-import { buscarSaavnComEspelhos } from './saavn.js';
 
 export default async function rotasPesquisa(servidor) {
   servidor.get('/pesquisa', {
@@ -177,16 +176,6 @@ export default async function rotasPesquisa(servidor) {
         }));
       } catch (erro) {
         registrarFalhaProvedor('Archive', erro);
-        return [];
-      }
-    })());
-
-    // Saavn.
-    promessas.push((async () => {
-      try {
-        return await buscarSaavnComEspelhos(termo);
-      } catch (erro) {
-        registrarFalhaProvedor('Saavn', erro);
         return [];
       }
     })());
