@@ -162,4 +162,7 @@ test('aceita apenas hosts de CDN autorizados, sem correspondência por substring
   assert.equal(podeRedirecionarDireto('https://cf-media.sndcdn.com.attacker.example/audio.mp3'), false);
   assert.equal(podeRedirecionarDireto('https://attacker.example/?next=cf-media.sndcdn.com'), false);
   assert.equal(podeRedirecionarDireto('javascript:alert(1)'), false);
+  assert.equal(podeRedirecionarDireto('http://cf-media.sndcdn.com/audio.mp3'), false);
+  assert.equal(podeRedirecionarDireto('httpx://cf-media.sndcdn.com/audio.mp3'), false);
+  assert.equal(podeRedirecionarDireto('https://user:pass@cf-media.sndcdn.com/audio.mp3'), false);
 });
