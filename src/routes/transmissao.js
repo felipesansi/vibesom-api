@@ -3,7 +3,7 @@ export default async function rotasTransmissao(servidor) {
 
   servidor.get('/stream/:idVideo', {
     schema: {
-      description: 'Stream de áudio do YouTube com suporte a Range headers e fallback multi-provedor (JioSaavn, SoundCloud, Audius, Jamendo)',
+      description: 'Endpoint legado desativado; use o player oficial do YouTube',
       tags: ['Streaming'],
       params: {
         type: 'object',
