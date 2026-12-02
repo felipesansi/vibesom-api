@@ -452,29 +452,8 @@ export async function resolverMelhorFonteAudio(artista, faixa) {
     .flat();
 
   if (candidatos.length === 0) {
-    // 5. Fallback final via YouTube Search + Piped/Invidious
-    try {
-      const ytResult = await yts({ query: `${termo} official audio`, pages: 1 });
-      const video = ytResult.videos?.[0];
-      if (video) {
-        const streamYt = await resolverYouTubeDireto(video.videoId);
-        if (streamYt) {
-          const resultado = {
-            source: 'YouTube',
-            id: video.videoId,
-            titulo: video.title,
-            artista: video.author?.name || artista,
-            capa: video.thumbnail,
-            duracao: video.seconds || 0,
-            streamUrl: `/stream/${video.videoId}`,
-            url: `/stream/${video.videoId}`
-          };
-          salvarCacheStream(cacheKey, resultado);
-          return resultado;
-        }
-      }
-    } catch (e) {}
-
+    // O YouTube é uma fonte de descoberta e deve abrir no player oficial.
+    // Não extrair áudio por instâncias de terceiros nem retornar URL de stream.
     return null;
   }
 
@@ -493,6 +472,7 @@ export async function resolverMelhorFonteAudio(artista, faixa) {
     url: escolhido.streamUrl
   };
 
-  salvarCacheStream(cacheKey, resultadoFinal);
+  // URLs assinadas de CDN expiram; cache curto evita reutilizar links vencidos.
+  salvarCacheStream(cacheKey, resultadoFinal, 45 * 1000);
   return resultadoFinal;
 }
