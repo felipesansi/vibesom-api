@@ -3,7 +3,6 @@ import yts from 'yt-search';
 import { escolherMelhorIndice } from './iaEscolher.js';
 import { obterIdCliente as obterIdSoundCloud } from '../routes/soundcloud.js';
 import { obterServidorAtivo as obterServidorAtivoAudius } from '../routes/audius.js';
-import { buscarSaavnComEspelhos } from '../routes/saavn.js';
 
 // Cache em memória de metadados e resolução de fontes. URLs de stream recebem TTL curto.
 const cacheStreams = new Map();
@@ -103,18 +102,7 @@ export async function resolverMelhorFonteAudio(artista, faixa) {
   // Executa buscas concorrentes nas principais fontes de áudio de alta taxa de sucesso
   const promessas = [];
 
-  // 1. JioSaavn (Alta taxa de sucesso comercial e MP3 320/160k direto)
-  const buscaSaavn = (async () => {
-    try {
-      const results = await buscarSaavnComEspelhos(termo);
-      return Array.isArray(results) ? results.slice(0, 5) : [];
-    } catch (e) {
-      return [];
-    }
-  })();
-  promessas.push(buscaSaavn);
-
-  // 2. SoundCloud (com id cliente resiliente)
+  // 1. SoundCloud (somente com credencial oficial configurada)
   const buscaSoundCloud = (async () => {
     try {
       const cid = await obterIdSoundCloud();
@@ -140,7 +128,7 @@ export async function resolverMelhorFonteAudio(artista, faixa) {
   })();
   promessas.push(buscaSoundCloud);
 
-  // 3. Audius
+  // 2. Audius
   const buscaAudius = (async () => {
     try {
       const host = await obterServidorAtivoAudius();
@@ -164,7 +152,7 @@ export async function resolverMelhorFonteAudio(artista, faixa) {
   })();
   promessas.push(buscaAudius);
 
-  // 4. Jamendo
+  // 3. Jamendo
   const buscaJamendo = (async () => {
     try {
       const { data } = await axios.get('https://api.jamendo.com/v3.0/tracks/', {
