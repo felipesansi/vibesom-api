@@ -5,7 +5,6 @@ import rotasTransmissao from '../src/routes/transmissao.js';
 import rotasVideo from '../src/routes/video.js';
 import rotasYoutube from '../src/routes/youtube.js';
 import rotasPalco from '../src/routes/palco.js';
-import rotasSaavn from '../src/routes/saavn.js';
 
 const app = Fastify({ logger: false });
 
@@ -44,20 +43,6 @@ test('proxy Palco MP3 rejeita destinos externos e HTTP', async () => {
   const local = await app.inject({
     method: 'GET',
     url: `/palco/stream?url=${encodeURIComponent('http://127.0.0.1/private')}`
-  });
-
-  assert.equal(externo.statusCode, 400);
-  assert.equal(local.statusCode, 400);
-});
-
-test('proxy Saavn rejeita destinos externos e HTTP', async () => {
-  const externo = await app.inject({
-    method: 'GET',
-    url: `/saavn/stream?url=${encodeURIComponent('https://evil.example/audio.mp3')}`
-  });
-  const local = await app.inject({
-    method: 'GET',
-    url: `/saavn/stream?url=${encodeURIComponent('http://127.0.0.1/private')}`
   });
 
   assert.equal(externo.statusCode, 400);
