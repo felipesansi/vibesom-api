@@ -13,81 +13,19 @@ let cache = {
   expires: 0
 };
 
-// Client IDs de contingência conhecidos
-const CLIENT_IDS_FALLBACK = [
-  'a3e059563d7fd3372b49b37f00a00bcf',
-  '2t9loNMn9nKuUsjQcvqwyAffM2xjTGum',
-  'iZIs9mchVcX5lhVR1SlKKdooUegaLIQ2',
-  'b4Jh9DlmFhyHjJ6qf16N5vKj7m3i9e7a'
-];
-
-async function validarClientId(clientId) {
-  try {
-    const res = await axios.get("https://api-v2.soundcloud.com/search/tracks", {
-      params: {
-        q: "test",
-        limit: 1,
-        client_id: clientId
-      },
-      timeout: 3000
-    });
-    return res.status === 200;
-  } catch {
-    return false;
-  }
-}
-
+/**
+ * Usa somente credencial de desenvolvedor configurada pelo proprietário.
+ * Não raspa bundles do site nem reutiliza client IDs de terceiros.
+ */
 export async function obterIdCliente() {
-  if (cache.clientId && Date.now() < cache.expires) {
-    return cache.clientId;
+  const configurado = process.env.SOUNDCLOUD_CLIENT_ID?.trim();
+  if (!configurado) {
+    throw new Error('SoundCloud indisponível: configure SOUNDCLOUD_CLIENT_ID ou conecte uma conta via OAuth.');
   }
-
-  // 1. Tenta extrair client_id raspando soundcloud.com
-  try {
-    const { data: html } = await axios.get(
-      "https://soundcloud.com/discover",
-      {
-        headers: {
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-        },
-        timeout: 4000
-      }
-    );
-
-    const scripts = [
-      ...html.matchAll(/https:\/\/a-v2\.sndcdn\.com\/assets\/[^"]+\.js/g)
-    ].map(x => x[0]);
-
-    for (const script of scripts.reverse().slice(0, 5)) {
-      try {
-        const { data: js } = await axios.get(script, { timeout: 3000 });
-        const encontrados = [...js.matchAll(/[A-Za-z0-9]{32}/g)];
-
-        for (const item of encontrados) {
-          const candidato = item[0];
-          if (await validarClientId(candidato)) {
-            cache.clientId = candidato;
-            cache.expires = Date.now() + 1000 * 60 * 60 * 6; // 6 horas
-            return candidato;
-          }
-        }
-      } catch {}
-    }
-  } catch (e) {
-    console.warn('[SOUNDCLOUD] Scraping falhou, testando fallback IDs...');
-  }
-
-  // 2. Fallback para client_ids de contingência
-  for (const fallbackId of CLIENT_IDS_FALLBACK) {
-    if (await validarClientId(fallbackId)) {
-      cache.clientId = fallbackId;
-      cache.expires = Date.now() + 1000 * 60 * 60 * 2; // 2 horas
-      return fallbackId;
-    }
-  }
-
-  // Retorna o primeiro fallback se tudo mais falhar
-  return CLIENT_IDS_FALLBACK[0];
+  if (cache.clientId === configurado && Date.now() < cache.expires) return cache.clientId;
+  cache.clientId = configurado;
+  cache.expires = Date.now() + 60 * 60 * 1000;
+  return cache.clientId;
 }
 
 export default async function rotasSoundCloud(servidor) {
