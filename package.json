@@ -13,7 +13,6 @@
     "test:gemini": "node scripts/probar-gemini.mjs"
   },
   "dependencies": {
-    "@distube/ytdl-core": "^4.16.12",
     "@fastify/cors": "^11.2.0",
     "@fastify/swagger": "^9.6.1",
     "@fastify/swagger-ui": "^5.2.4",
