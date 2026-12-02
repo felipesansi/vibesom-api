@@ -190,8 +190,19 @@ export default async function rotasSaavn(servidor) {
     // Fastify já decodifica os parâmetros de query. Decodificar novamente
     // pode alterar a URL assinada do CDN (por exemplo, %2F ou %3D).
     const urlDecodificada = url;
+    let alvo;
+    try {
+      alvo = new URL(urlDecodificada);
+    } catch {
+      return resposta.status(400).send({ erro: 'URL de áudio inválida.' });
+    }
+    const hostPermitido = alvo.hostname === 'saavncdn.com'
+      || alvo.hostname.endsWith('.saavncdn.com');
+    if (alvo.protocol !== 'https:' || !hostPermitido || alvo.username || alvo.password) {
+      return resposta.status(400).send({ erro: 'A URL não pertence a um CDN autorizado do Saavn.' });
+    }
 
-    // Otimização para Vercel: se for URL do CDN oficial Saavn, redireciona 302 direto
+    // Otimização para Vercel: redireciona apenas para o CDN oficial Saavn.
     resposta.header('Access-Control-Allow-Origin', '*');
     resposta.header('Access-Control-Allow-Headers', 'Range, Content-Type, Accept, Authorization');
     resposta.header('Access-Control-Expose-Headers', 'Content-Range, Content-Length, Accept-Ranges');
