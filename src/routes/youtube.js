@@ -1,6 +1,4 @@
 import yts from 'yt-search';
-import { resolverYouTubeDireto, obterMetadadosYouTube, limparTituloMusica, resolverMelhorFonteAudio } from '../lib/fallbackManager.js';
-import { fazerProxyStream } from '../lib/streamProxy.js';
 
 export default async function rotasYoutube(servidor) {
 
@@ -100,7 +98,8 @@ export default async function rotasYoutube(servidor) {
         artista:   v.author?.name || 'Desconhecido',
         capa:      v.thumbnail,
         duracao:   v.seconds || 0,
-        streamUrl: `/youtube/stream/${v.videoId}`
+        streamUrl: `https://www.youtube.com/watch?v=${v.videoId}`,
+        playerUrl: `https://www.youtube.com/embed/${v.videoId}`
       }));
 
       const playlists = (resultado.playlists || []).slice(0, 5).map(p => ({
