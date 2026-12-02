@@ -64,7 +64,6 @@ export function podeRedirecionarDireto(url) {
   if (urlAlvo.protocol !== 'https:' || urlAlvo.username || urlAlvo.password) return false;
 
   const cdnsConhecidos = [
-    'aac.saavncdn.com',
     'cf-media.sndcdn.com',
     'cf-hls-media.sndcdn.com',
     'a-v2.sndcdn.com',
