@@ -1,6 +1,5 @@
 import yts from 'yt-search';
-import { resolverYouTubeDireto, obterMetadadosYouTube, limparTituloMusica, resolverMelhorFonteAudio } from '../lib/fallbackManager.js';
-import { fazerProxyStream } from '../lib/streamProxy.js';
+import { obterMetadadosYouTube, limparTituloMusica, resolverMelhorFonteAudio } from '../lib/fallbackManager.js';
 
 export default async function rotasYoutube(servidor) {
 
@@ -130,7 +129,7 @@ export default async function rotasYoutube(servidor) {
   // ─── STREAM ───────────────────────────────────────────────────────────────
   servidor.get('/youtube/stream/:idVideo', {
     schema: {
-      description: 'Stream de áudio de um vídeo do YouTube com suporte a Range headers e fallback',
+      description: 'Localiza uma versão reproduzível em provedores de áudio autorizados a partir dos metadados do YouTube',
       tags: ['YouTube'],
       params: {
         type: 'object',
@@ -158,16 +157,7 @@ export default async function rotasYoutube(servidor) {
     try {
       console.log(`[YT STREAM] ID: ${idVideo}`);
 
-      // 1. Tenta stream direto via instâncias rápidas
-      const stream = await resolverYouTubeDireto(idVideo);
-
-      if (stream?.url) {
-        return fazerProxyStream(requisicao, resposta, stream.url, {
-          defaultContentType: stream.tipo || 'audio/mp4'
-        });
-      }
-
-      // 2. Fallback inteligente
+      // O YouTube é usado apenas para metadados; a reprodução vem de um provedor de áudio autorizado.
       const metadados = await obterMetadadosYouTube(idVideo);
       if (metadados?.titulo) {
         const tituloLimpo = limparTituloMusica(metadados.titulo);

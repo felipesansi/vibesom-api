@@ -1,16 +1,14 @@
 import {
-  resolverYouTubeDireto,
   obterMetadadosYouTube,
   limparTituloMusica,
   resolverMelhorFonteAudio
 } from '../lib/fallbackManager.js';
-import { fazerProxyStream } from '../lib/streamProxy.js';
 
 export default async function rotasTransmissao(servidor) {
 
   servidor.get('/stream/:idVideo', {
     schema: {
-      description: 'Stream de áudio do YouTube com suporte a Range headers e fallback multi-provedor (JioSaavn, SoundCloud, Audius, Jamendo)',
+      description: 'Resolve metadados de um vídeo e procura uma faixa correspondente em provedores de áudio autorizados',
       tags: ['Streaming'],
       params: {
         type: 'object',
@@ -33,16 +31,7 @@ export default async function rotasTransmissao(servidor) {
     try {
       console.log(`[STREAM] Resolvendo ID do YouTube: ${idVideo}`);
 
-      // 1. TENTATIVA DIRETA: Instâncias Piped / Invidious
-      const streamYt = await resolverYouTubeDireto(idVideo);
-      if (streamYt?.url) {
-        console.log(`[STREAM] YouTube direto OK (${streamYt.fonte}): ${streamYt.titulo || idVideo}`);
-        return fazerProxyStream(requisicao, resposta, streamYt.url, {
-          defaultContentType: streamYt.tipo || 'audio/mp4'
-        });
-      }
-
-      // 2. FALLBACK INTELIGENTE: Obter título do vídeo e buscar em fontes de alta taxa de sucesso
+      // O YouTube fornece apenas os metadados para localizar uma faixa correspondente em um catálogo de áudio autorizado. Obter título do vídeo e buscar em fontes de alta taxa de sucesso
       const metadados = await obterMetadadosYouTube(idVideo);
       const tituloOriginal = metadados?.titulo;
 
