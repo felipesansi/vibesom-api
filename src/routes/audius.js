@@ -96,6 +96,7 @@ export default async function rotasAudius(servidor) {
       }
 
       const musicas = data.data.map(musica => ({
+        source: 'Audius',
         id: musica.id,
         titulo: musica.title,
         artista: musica.user.name,
@@ -152,6 +153,7 @@ export default async function rotasAudius(servidor) {
       }
 
       const trending = data.data.map(musica => ({
+        source: 'Audius',
         id: musica.id,
         titulo: musica.title,
         artista: musica.user.name,
@@ -235,6 +237,7 @@ export default async function rotasAudius(servidor) {
 
       const track = data.data;
       return resposta.status(200).send({
+        source: 'Audius',
         id: track.id,
         titulo: track.title,
         artista: track.user.name,
