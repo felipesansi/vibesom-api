@@ -94,7 +94,7 @@ export default async function rotasPesquisa(servidor) {
             artista: track.user?.username || 'Artista desconhecido',
             capa: track.artwork_url ? track.artwork_url.replace('large', 't500x500') : track.user?.avatar_url || null,
             duracao: Math.floor((track.duration || 0) / 1000),
-            streamUrl: '',
+            streamUrl: `/soundcloud/stream/${track.id}`,
             permalinkUrl: typeof track.permalink_url === 'string' ? track.permalink_url : undefined
           }));
       } catch (erro) {
