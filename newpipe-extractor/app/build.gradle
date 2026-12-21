@@ -4,10 +4,6 @@ plugins {
 java {
     toolchain { languageVersion = JavaLanguageVersion.of(17) }
 }
-repositories {
-    mavenCentral()
-    maven { url = uri("https://jitpack.io") }
-}
 dependencies {
     implementation 'com.github.TeamNewPipe:NewPipeExtractor:v0.27.2'
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
