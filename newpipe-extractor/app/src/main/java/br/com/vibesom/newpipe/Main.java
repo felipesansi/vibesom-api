@@ -11,7 +11,6 @@ import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.downloader.Downloader;
 import org.schabi.newpipe.extractor.downloader.ReCaptchaException;
-import org.schabi.newpipe.extractor.downloader.Response as ExtractorResponse;
 import org.schabi.newpipe.extractor.stream.AudioStream;
 import org.schabi.newpipe.extractor.stream.StreamExtractor;
 
@@ -33,7 +32,7 @@ public final class Main {
         String token = System.getenv("NEWPIPE_SERVICE_TOKEN");
         if (token == null || token.isBlank()) throw new IllegalStateException("NEWPIPE_SERVICE_TOKEN obrigatório");
         NewPipe.init(new Downloader() {
-            @Override public ExtractorResponse execute(org.schabi.newpipe.extractor.downloader.Request request)
+            @Override public org.schabi.newpipe.extractor.downloader.Response execute(org.schabi.newpipe.extractor.downloader.Request request)
                     throws IOException, ReCaptchaException {
                 Request.Builder builder = new Request.Builder().url(request.url());
                 request.headers().forEach((key, values) -> values.forEach(value -> builder.addHeader(key, value)));
@@ -45,7 +44,7 @@ public final class Main {
                 try (Response response = HTTP.newCall(okhttpRequest).execute()) {
                     Map<String, List<String>> headers = response.headers().toMultimap();
                     String text = response.body() == null ? "" : response.body().string();
-                    return new ExtractorResponse(response.code(), response.message(), headers, text,
+                    return new org.schabi.newpipe.extractor.downloader.Response(response.code(), response.message(), headers, text,
                             response.request().url().toString());
                 }
             }
