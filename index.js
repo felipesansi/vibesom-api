@@ -21,6 +21,7 @@ import rotasMusicBrainz from './src/routes/MusicBrainz.js';
 import rotasResolver from './src/routes/resolver.js';
 import rotasArtists from './src/routes/artists.js';
 import rotasPlugins from './src/routes/plugins.js';
+import rotasPlugins from './src/routes/plugins.js';
 
 const servidor = Fastify({
   logger: {
@@ -146,6 +147,7 @@ servidor.register(rotasPalco)
 servidor.register(rotasYoutube)
 servidor.register(rotasResolver)
 servidor.register(rotasArtists)
+servidor.register(rotasPlugins)
 servidor.register(rotasPlugins)
 
 // Para rodar localmente ou em serviços como Render/Railway
