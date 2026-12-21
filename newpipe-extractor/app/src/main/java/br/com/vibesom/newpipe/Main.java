@@ -10,7 +10,7 @@ import okhttp3.Response;
 import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.downloader.Downloader;
-import org.schabi.newpipe.extractor.downloader.ReCaptchaException;
+import org.schabi.newpipe.extractor.exceptions.ReCaptchaException;
 import org.schabi.newpipe.extractor.stream.AudioStream;
 import org.schabi.newpipe.extractor.stream.StreamExtractor;
 
@@ -39,8 +39,8 @@ public final class Main {
                 String method = request.httpMethod();
                 byte[] body = request.dataToSend();
                 Request okhttpRequest = builder.method(method,
-                        body == null || method.equals("GET") || method.equals("HEAD") ? null
-                                : okhttp3.RequestBody.create(body)).build();
+                        method.equals("GET") || method.equals("HEAD") ? null
+                                : okhttp3.RequestBody.create(body == null ? new byte[0] : body, null)).build();
                 try (Response response = HTTP.newCall(okhttpRequest).execute()) {
                     Map<String, List<String>> headers = response.headers().toMultimap();
                     String text = response.body() == null ? "" : response.body().string();
