@@ -20,6 +20,8 @@ import rotasYoutube from './src/routes/youtube.js';
 import rotasMusicBrainz from './src/routes/MusicBrainz.js';
 import rotasResolver from './src/routes/resolver.js';
 import rotasArtists from './src/routes/artists.js';
+import rotasPlugins from './src/routes/plugins.js';
+import rotasPlugins from './src/routes/plugins.js';
 
 const servidor = Fastify({
   logger: {
@@ -125,7 +127,7 @@ servidor.get('/', {
     }
   }
 }, async () => {
-  return { status: "VibeSom API Online", versao: "1.1.0" }
+  return { status: "VibeSom API Online", versao: "1.2.0" }
 })
 
 servidor.register(rotasPesquisa)
@@ -145,6 +147,8 @@ servidor.register(rotasPalco)
 servidor.register(rotasYoutube)
 servidor.register(rotasResolver)
 servidor.register(rotasArtists)
+servidor.register(rotasPlugins)
+servidor.register(rotasPlugins)
 
 // Para rodar localmente ou em serviços como Render/Railway
 const porta = process.env.PORT || 3333;
