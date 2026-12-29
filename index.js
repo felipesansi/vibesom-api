@@ -60,7 +60,7 @@ servidor.setNotFoundHandler((requisicao, resposta) => {
 // Configuração do Swagger
 servidor.register(swagger, {
   openapi: {
-    openapi: '3.1.0',
+    openapi: '3.0.3',
     info: {
       title: 'VibeSom API',
       description: 'API para busca, streaming de músicas de múltiplas plataformas, gerenciamento de artistas seguidos e novos lançamentos',
@@ -92,9 +92,19 @@ servidor.register(swagger, {
   }
 })
 
+// Endpoint explícito da especificação OpenAPI.
+// Evita que o Swagger UI tente carregar uma rota JSON incorreta.
+servidor.get('/openapi.json', async (requisicao, resposta) => {
+  await servidor.ready();
+  return resposta
+    .header('Content-Type', 'application/json; charset=utf-8')
+    .send(servidor.swagger());
+})
+
 servidor.register(swaggerUi, {
   routePrefix: '/docs',
   uiConfig: {
+    url: '/openapi.json',
     docExpansion: 'full',
     deepLinking: false
   },
