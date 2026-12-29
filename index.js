@@ -92,26 +92,6 @@ servidor.register(swagger, {
   }
 })
 
-// Endpoint explícito da especificação OpenAPI.
-// Evita que o Swagger UI tente carregar uma rota JSON incorreta.
-servidor.get('/openapi.json', async (requisicao, resposta) => {
-  await servidor.ready();
-  return resposta
-    .header('Content-Type', 'application/json; charset=utf-8')
-    .send(servidor.swagger());
-})
-
-servidor.register(swaggerUi, {
-  routePrefix: '/docs',
-  uiConfig: {
-    url: '/openapi.json',
-    docExpansion: 'full',
-    deepLinking: false
-  },
-  staticCSP: true,
-  transformStaticCSP: (header) => header
-})
-
 // Habilita CORS completo para React Native e Web
 servidor.register(cors, {
   origin: "*",
@@ -157,6 +137,39 @@ servidor.register(rotasYoutube)
 servidor.register(rotasResolver)
 servidor.register(rotasArtists)
 servidor.register(rotasPlugins)
+
+/*
+ * A documentação é registrada depois de todas as rotas para garantir
+ * que o documento OpenAPI reflita a API efetivamente carregada.
+ */
+servidor.get('/openapi.json', async (requisicao, resposta) => {
+  try {
+    const documento = servidor.swagger();
+    const json = JSON.stringify(documento);
+    JSON.parse(json);
+
+    return resposta
+      .type('application/json; charset=utf-8')
+      .send(json);
+  } catch (erro) {
+    requisicao.log.error({ err: erro }, 'Falha ao gerar a especificação OpenAPI');
+    return resposta.status(500).send({
+      erro: 'Não foi possível gerar a documentação OpenAPI.'
+    });
+  }
+});
+
+servidor.register(swaggerUi, {
+  routePrefix: '/docs',
+  uiConfig: {
+    url: '/openapi.json',
+    docExpansion: 'full',
+    deepLinking: false
+  },
+  staticCSP: true,
+  transformStaticCSP: (header) => header
+});
+
 
 // Para rodar localmente ou em serviços como Render/Railway
 const porta = process.env.PORT || 3333;
