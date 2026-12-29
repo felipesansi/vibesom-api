@@ -60,7 +60,7 @@ servidor.setNotFoundHandler((requisicao, resposta) => {
 // Configuração do Swagger
 servidor.register(swagger, {
   openapi: {
-    openapi: '3.0.0',
+    openapi: '3.1.0',
     info: {
       title: 'VibeSom API',
       description: 'API para busca, streaming de músicas de múltiplas plataformas, gerenciamento de artistas seguidos e novos lançamentos',
